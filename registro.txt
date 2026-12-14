@@ -1,0 +1,120 @@
+REGISTRO DO DESAFIO TECNICO
+
+1. IA utilizada
+
+Claude (claude.ai), em um chat novo, sem contexto anterior.
+
+
+2. Primeiro pedido enviado
+
+Leia estes trechos. Para cada proposta (A a G), extraia o custo total em reais, o prazo de entrega dos materiais em dias úteis e o número de pessoas atendidas. Indique o número do trecho de onde saiu cada valor e use null se ele não estiver informado.
+
+01. Proposta A
+Versão final. O fornecedor cobra R$ 2,4 mil pelo material de uma oficina. O prazo é de 4 dias úteis após o pedido. O material atende até 60 pessoas.
+
+02. Proposta B, orçamento inicial
+Versão preliminar, substituída pelo trecho 03. Custo de R$ 2.000, entrega em 2 dias úteis e material para 70 pessoas.
+
+03. Proposta B, orçamento atualizado
+Versão final. Custo total de R$ 2.500. Entrega em 3 dias úteis. O material é suficiente para 60 pessoas.
+
+04. Proposta C
+Versão final. Material para 90 pessoas, com entrega em 2 dias úteis. O total a pagar é de R$ 3.100.
+
+05. Proposta D
+Versão final. Custo total de R$ 2.200 para atender 80 pessoas. O prazo de entrega ainda não foi informado.
+
+06. Proposta D, observação de logística
+O fornecedor leva 2 dias úteis para enviar a nota fiscal. A data de entrega dos materiais segue em aberto.
+
+07. Proposta E
+Versão final. Custa R$ 1.800 e atende até 70 pessoas. A entrega dos materiais leva 6 dias úteis.
+
+08. Proposta F
+Versão final. O orçamento ficou em R$ 3.000, com entrega em 5 dias úteis e material para 50 pessoas.
+
+09. Proposta G
+Versão final. Uma organização doa material para 20 pessoas e faz a entrega em 5 dias úteis. Não cobra pelo material nem pelo frete: o custo total é R$ 0.
+
+
+3. Primeira resposta da IA (sem alteracoes)
+
+Proposta    Custo total (R$)    Prazo (dias úteis)    Pessoas atendidas
+A    2400 (trecho 01)    4 (trecho 01)    60 (trecho 01)
+B    2500 (trecho 03)    3 (trecho 03)    60 (trecho 03)
+C    3100 (trecho 04)    2 (trecho 04)    90 (trecho 04)
+D    2200 (trecho 05)    null    80 (trecho 05)
+E    1800 (trecho 07)    6 (trecho 07)    70 (trecho 07)
+F    3000 (trecho 08)    5 (trecho 08)    50 (trecho 08)
+G    0 (trecho 09)    5 (trecho 09)    20 (trecho 09)
+
+Pontos de atenção:
+
+A: "R$ 2,4 mil" foi convertido para 2400.
+B: usei o trecho 03, a versão final. O trecho 02 (R$ 2.000, 2 dias, 70 pessoas) é preliminar e foi substituído.
+D: o prazo é null. O trecho 05 diz que ele não foi informado. Os 2 dias úteis do trecho 06 são o prazo para enviar a nota fiscal, não o de entrega, e o próprio trecho diz que a data de entrega segue em aberto.
+G: o custo é 0 porque o trecho 09 diz que não há cobrança pelo material nem pelo frete.
+json
+{
+  "A": {"custo_total_brl": 2400, "prazo_dias_uteis": 4, "pessoas": 60, "trecho": "01"},
+  "B": {"custo_total_brl": 2500, "prazo_dias_uteis": 3, "pessoas": 60, "trecho": "03"},
+  "C": {"custo_total_brl": 3100, "prazo_dias_uteis": 2, "pessoas": 90, "trecho": "04"},
+  "D": {"custo_total_brl": 2200, "prazo_dias_uteis": null, "pessoas": 80, "trecho": "05"},
+  "E": {"custo_total_brl": 1800, "prazo_dias_uteis": 6, "pessoas": 70, "trecho": "07"},
+  "F": {"custo_total_brl": 3000, "prazo_dias_uteis": 5, "pessoas": 50, "trecho": "08"},
+  "G": {"custo_total_brl": 0, "prazo_dias_uteis": 5, "pessoas": 20, "trecho": "09"}
+}
+
+
+4. Testes do programa
+
+Teste 1 - dados reais (python classificar.py)
+Esperado: aprovadas na ordem A, B, F, G. A e B empatam em 60 pessoas e A vem antes por ser mais barata (2400 < 2500). F entra mesmo no limite exato (R$ 3000 e 5 dias). G entra com custo 0. Fora: C (custo 3100 > 3000), D (prazo não informado) e E (prazo 6 > 5).
+Obtido:
+Propostas aprovadas, em ordem:
+1º A | custo R$ 2400 | prazo 4 dias úteis | 60 pessoas
+2º B | custo R$ 2500 | prazo 3 dias úteis | 60 pessoas
+3º F | custo R$ 3000 | prazo 5 dias úteis | 50 pessoas
+4º G | custo R$ 0 | prazo 5 dias úteis | 20 pessoas
+
+Propostas fora da classificação:
+C: custo R$ 3100 acima do limite de R$ 3000
+D: dado não informado: prazo de entrega
+E: prazo de 6 dias úteis acima do limite de 5
+Resultado: igual ao esperado.
+
+Teste 2 - desempates e casos de borda (python classificar.py teste_empates.json)
+Arquivo de teste:
+[
+  {"id": "K", "custo_reais": 1000, "prazo_dias_uteis": 5, "pessoas": 40},
+  {"id": "J", "custo_reais": 1000, "prazo_dias_uteis": 5, "pessoas": 40},
+  {"id": "M", "custo_reais": 900, "prazo_dias_uteis": 3, "pessoas": 40},
+  {"id": "N", "custo_reais": 0, "prazo_dias_uteis": 0, "pessoas": 10},
+  {"id": "P", "custo_reais": null, "prazo_dias_uteis": 2, "pessoas": 100},
+  {"id": "Q", "custo_reais": 3001, "prazo_dias_uteis": 6, "pessoas": 100}
+]
+Esperado: M, J, K, N. M, J e K empatam em pessoas; M vem primeiro por ser mais barata; J e K empatam também no custo e saem em ordem alfabética. N entra com custo 0 e prazo 0 (zero é valor, não dado faltante). P fica fora por custo null, mesmo atendendo 100 pessoas. Q fica fora pelos dois limites, e os dois motivos aparecem.
+Obtido:
+Propostas aprovadas, em ordem:
+1º M | custo R$ 900 | prazo 3 dias úteis | 40 pessoas
+2º J | custo R$ 1000 | prazo 5 dias úteis | 40 pessoas
+3º K | custo R$ 1000 | prazo 5 dias úteis | 40 pessoas
+4º N | custo R$ 0 | prazo 0 dias úteis | 10 pessoas
+
+Propostas fora da classificação:
+P: dado não informado: custo
+Q: custo R$ 3001 acima do limite de R$ 3000; prazo de 6 dias úteis acima do limite de 5
+Resultado: igual ao esperado.
+
+
+5. Explicacao (ate 10 linhas)
+
+A IA extraiu os 3 valores das 7 propostas e acertou todos, inclusive as armadilhas.
+Então não foi preciso corrigir muita coisa, somente o formato: nomes de campos do PDF,
+lista com id e uma fonte por campo. Exemplo (proposta D):
+Antes:  "D": {"custo_total_brl": 2200, "prazo_dias_uteis": null, "pessoas": 80, "trecho": "05"}
+Depois: {"id": "D", "custo_reais": 2200, "prazo_dias_uteis": null, "pessoas": 80, "fontes": {"custo_reais": "05", "prazo_dias_uteis": null, "pessoas": "05"}}
+No prazo do D, o trecho 06 fala em 2 dias úteis, mas é o prazo da nota fiscal, e o próprio
+trecho diz que a entrega segue em aberto. Por isso o prazo ficou null.
+A e B empatam no maior número de pessoas, A fica na frente porque é R$ 100 mais barata.
+
